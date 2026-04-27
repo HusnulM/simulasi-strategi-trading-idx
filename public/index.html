@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Trading Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+    <h2>📊 Trading Dashboard</h2>
+
+    <h3 id="balance">Balance: -</h3>
+
+    <canvas id="equityChart" width="400" height="200"></canvas>
+
+    <h3>📁 Trade Journal</h3>
+    <table border="1" id="table">
+        <tr>
+            <th>Symbol</th>
+            <th>Entry</th>
+            <th>SL</th>
+            <th>TP</th>
+            <th>Status</th>
+        </tr>
+    </table>
+
+    <script>
+        // =====================
+        // LOAD DATA
+        // =====================
+        async function loadData() {
+            const journal = await fetch("/api/journal").then(r => r.json());
+            const balanceData = await fetch("/api/balance").then(r => r.json());
+
+            document.getElementById("balance").innerText =
+                "Balance: " + balanceData.balance.toFixed(0);
+
+            // TABLE
+            const table = document.getElementById("table");
+
+            journal.forEach(t => {
+                const row = table.insertRow();
+                row.innerHTML = `
+      <td>${t.symbol}</td>
+      <td>${t.entry}</td>
+      <td>${t.sl}</td>
+      <td>${t.tp}</td>
+      <td>${t.status}</td>
+    `;
+            });
+
+            // EQUITY CURVE
+            let balance = 10000000;
+            let equity = [];
+
+            journal.forEach(t => {
+                if (t.status === "WIN") balance *= 1.04;
+                if (t.status === "LOSS") balance *= 0.98;
+                equity.push(balance);
+            });
+
+            new Chart(document.getElementById("equityChart"), {
+                type: "line",
+                data: {
+                    labels: equity.map((_, i) => i + 1),
+                    datasets: [{
+                        label: "Equity",
+                        data: equity
+                    }]
+                }
+            });
+        }
+
+        loadData();
+    </script>
+
+</body>
+
+</html>
